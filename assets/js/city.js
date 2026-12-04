@@ -589,7 +589,7 @@
      菜品评价：云端共享的四级口味评分
   ------------------------------------------------------------------ */
   function initReviews() {
-    const R = global.DishReviews;
+    const R = window.DishReviews;
     const boxes = Array.from(document.querySelectorAll('.vote'));
     if (!boxes.length) return;
 
