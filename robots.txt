@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yicheng-yiwei.app.workbuddy.host/sitemap.xml

@@ -13,11 +13,58 @@
   const shareCode = new URLSearchParams(location.search).get('sharecode') || '';
   const withShare = (url) => shareCode ? url + (url.includes('?') ? '&' : '?') + 'sharecode=' + encodeURIComponent(shareCode) : url;
 
+  /* 图片：优先加载 WebP（体积约为 JPG 的四成），浏览器不支持或加载失败时自动回退原图。
+     width / height 必须写上，否则图片到达前卡片会塌陷、滚动位置乱跳。 */
+  const IMG_FALLBACK = `onerror="if(this.dataset.jpg){this.src=this.dataset.jpg;this.removeAttribute('data-jpg')}else{this.parentNode.remove()}"`;
+  function photoAttrs(src, w, h, { lazy = true } = {}) {
+    const webp = src.replace(/\.jpe?g$/i, '.webp');
+    return `src="${withShare(webp)}" data-jpg="${withShare(src)}" width="${w}" height="${h}" `
+      + `decoding="async" ${lazy ? 'loading="lazy"' : 'loading="eager" fetchpriority="high"'}`;
+  }
+
   const grid     = $('#grid');
   const emptyBox = $('#empty');
   const searchInput = $('#searchInput');
 
   let state = { region: 'all', query: '', heat: 'all', price: 'all', kind: 'all', rating: 'all' };
+
+  /* ------------------------------------------------------------------
+     筛选条件 ↔ URL
+     把条件写进地址栏（?q=火锅&region=chuan），刷新、分享、前进后退都能还原，
+     同时让「搜索」这类入口可以被直接链接。
+  ------------------------------------------------------------------ */
+  const URL_MAP = { heat: 'heat', price: 'price', kind: 'kind', rating: 'rating' };
+
+  function readUrlState() {
+    const p = new URLSearchParams(location.search);
+    state.query = p.get('q') || '';
+    const region = p.get('region');
+    if (region && (region === 'all' || REGIONS[region])) state.region = region;
+    Object.keys(URL_MAP).forEach(k => {
+      const v = p.get(k);
+      if (v && v !== 'all') state[k] = v;
+    });
+  }
+
+  let urlTimer = 0;
+  function writeUrlState() {
+    /* 输入框每敲一个字都会触发筛选，地址栏合并成一次写；
+       直接双击打开本地文件时 replaceState 会抛异常，忽略即可，不影响筛选。 */
+    clearTimeout(urlTimer);
+    urlTimer = setTimeout(() => {
+      const p = new URLSearchParams(location.search);
+      const q = state.query.trim();
+      q ? p.set('q', q) : p.delete('q');
+      state.region !== 'all' ? p.set('region', state.region) : p.delete('region');
+      Object.keys(URL_MAP).forEach(k => {
+        state[k] !== 'all' ? p.set(k, state[k]) : p.delete(k);
+      });
+      const qs = p.toString();
+      try {
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      } catch (e) { /* file:// 或跨域预览环境，忽略 */ }
+    }, 260);
+  }
 
   /* ------------------------------------------------------------------
      渲染：目的地卡片
@@ -27,7 +74,7 @@
     const dishNames = city.dishes.map(d => d.name);
     const coverImg = city.cover
       ? `<div class="cover-photo">
-           <img src="${withShare(city.cover)}" alt="${city.name}城市风景" loading="lazy" onerror="this.parentNode.remove()">
+           <img ${photoAttrs(city.cover, 840, 630)} ${IMG_FALLBACK} alt="${city.name}城市风景">
            <span class="cover-scrim"></span>
          </div>`
       : '';
@@ -147,10 +194,21 @@
     const track = $('#tickerTrack');
     if (!track) return;
     const items = CITIES.flatMap(c => c.dishes.map(d => `${c.name} · ${d.name}`));
-    const unit = items.map(t => `<span class="ticker-item">${t}<i>✳</i></span>`).join('');
+    /* 378 道菜全渲染再复制一份是 700+ 个节点，纯装饰没必要。
+       按等距抽样压到 72 条，城市覆盖面不变，DOM 少一个数量级。 */
+    const step = Math.max(1, Math.ceil(items.length / 72));
+    const picked = items.filter((_, i) => i % step === 0).slice(0, 72);
+    const unit = picked.map(t => `<span class="ticker-item">${t}<i>✳</i></span>`).join('');
     track.innerHTML = unit + unit;   // 两份，实现无缝滚动
     // 每个条目约 1.55s，条目变多时保持同样的阅读速度
-    track.style.animationDuration = Math.round(items.length * 1.55) + 's';
+    track.style.animationDuration = Math.round(picked.length * 1.55) + 's';
+
+    /* 滚出视口就暂停，别让长页面一直空转动画 */
+    const box = track.parentNode;
+    if (!box || reduceMotion || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(([e]) => {
+      box.classList.toggle('is-paused', !e.isIntersecting);
+    }, { threshold: 0 }).observe(box);
   }
 
   /* ------------------------------------------------------------------
@@ -172,7 +230,7 @@
       const city = cityOf(it.city);
       const img = photoOf(it.city, it.dish);
       const thumb = img
-        ? `<span class="rank-thumb"><img src="${withShare(img)}" alt="${it.city}${it.dish}" loading="lazy" onerror="this.parentNode.remove()"></span>`
+        ? `<span class="rank-thumb"><img ${photoAttrs(img, 640, 480)} ${IMG_FALLBACK} alt="${it.city}${it.dish}"></span>`
         : '';
       /* 整行可点：跳到对应城市的必吃清单，并带上菜名用于高亮 */
       const href = city
@@ -243,6 +301,8 @@
         ? `当前条件：${names.join(' · ')} — 共 ${visible} 座城市`
         : `共 ${visible} 座城市 · 热度为站内综合指数，非真实流量`;
     }
+
+    writeUrlState();
   }
 
   function syncFilterCounts() {
@@ -393,12 +453,44 @@
     setTimeout(() => section.classList.add('in'), 4000);
   }
 
+  function applyUrlStateToControls() {
+    if (searchInput && state.query) searchInput.value = state.query;
+    Object.keys(URL_MAP).forEach(k => {
+      const sel = $('#f' + k.charAt(0).toUpperCase() + k.slice(1));
+      if (!sel) return;
+      sel.value = state[k];
+      // 地址栏里的值不在选项里（手改或旧链接），退回「全部」而不是筛出空结果
+      if (sel.value !== state[k]) { sel.value = 'all'; state[k] = 'all'; }
+    });
+    setRegion(state.region);
+  }
+
+  /* ------------------------------------------------------------------
+     返回顶部：一屏屏往下翻到页脚时，比一路滚回去省事
+  ------------------------------------------------------------------ */
+  function renderBackTop() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'to-top';
+    btn.setAttribute('aria-label', '回到顶部');
+    btn.innerHTML = '<span aria-hidden="true">↑</span>';
+    document.body.appendChild(btn);
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
+    const onScroll = () => btn.classList.toggle('show', window.scrollY > 900);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   /* ------------------------------------------------------------------
      初始化
   ------------------------------------------------------------------ */
   function init() {
     renderFilters();
     renderKindOptions();
+    readUrlState();
+    applyUrlStateToControls();
     renderStats();
     syncFilterCounts();
     renderCards();
@@ -411,6 +503,7 @@
     bindScrolled();
     bindRankingReveal();
     applyFilters(); // 初始化结果摘要
+    renderBackTop();
   }
 
   if (document.readyState === 'loading') {

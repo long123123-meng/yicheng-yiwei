@@ -13,6 +13,14 @@
   const shareCode = new URLSearchParams(location.search).get('sharecode') || '';
   const withShare = (url) => shareCode ? url + (url.includes('?') ? '&' : '?') + 'sharecode=' + encodeURIComponent(shareCode) : url;
 
+  /* 图片：优先 WebP，失败回退原 JPG；固定 width/height 防止图片到达前撑不开、页面跳动 */
+  const IMG_FALLBACK = `onerror="if(this.dataset.jpg){this.src=this.dataset.jpg;this.removeAttribute('data-jpg')}else{this.parentNode.remove()}"`;
+  function photoAttrs(src, w, h, { lazy = true } = {}) {
+    const webp = src.replace(/\.jpe?g$/i, '.webp');
+    return `src="${withShare(webp)}" data-jpg="${withShare(src)}" width="${w}" height="${h}" `
+      + `decoding="async" ${lazy ? 'loading="lazy"' : 'loading="eager" fetchpriority="high"'}`;
+  }
+
   /* 店名/地址来自公开资料，做一次属性转义，避免引号破坏模板 */
   const esc = (s) => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
@@ -77,10 +85,13 @@
   const city = index > -1 ? CITIES[index] : null;
 
   /* 图片位：有图用图，无图用渐变 + 大字水印兜底 */
-  function media({ img, alt, char, c1, c2, className = '' }) {
+  function media({ img, alt, char, c1, c2, className = '', eager = false }) {
+    /* 菜品图与城市封面比例不同，按目录推断宽高，避免写死两个常量到处传 */
+    const dish = img && img.indexOf('/dishes/') > -1;
+    const w = dish ? 640 : 840, h = dish ? 480 : 630;
     const photo = img
       ? `<div class="media-photo">
-           <img src="${withShare(img)}" alt="${alt}" loading="lazy" onerror="this.parentNode.remove()">
+           <img ${photoAttrs(img, w, h, { lazy: !eager })} ${IMG_FALLBACK} alt="${alt}">
          </div>`
       : '';
     return `
@@ -88,6 +99,52 @@
         <div class="ph-art"><span class="ph-char">${char}</span></div>
         ${photo}
       </div>`;
+  }
+
+  /* 每座城市都要有自己的一版标题、描述、分享图和 canonical，
+     否则所有详情页在搜索结果与分享卡片里都长成同一个首页。 */
+  const SITE = 'https://yicheng-yiwei.app.workbuddy.host';
+
+  function setMeta(property, content) {
+    if (!content) return;
+    let el = document.querySelector(`meta[property="${property}"]`);
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute('property', property);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', content);
+  }
+
+  function setShare({ title, desc, image, url }) {
+    document.title = title;
+    const d = document.querySelector('meta[name="description"]');
+    if (d) d.setAttribute('content', desc);
+    setMeta('og:title', title);
+    setMeta('og:description', desc);
+    setMeta('og:url', url);
+    if (image) setMeta('og:image', /^https?:/i.test(image) ? image : `${SITE}/${image}`);
+    let link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.appendChild(link);
+    }
+    link.href = url;
+  }
+
+  /* 面包屑结构化数据，让搜索结果里显示「首页 / 目的地 / 杭州」而不是一串链接 */
+  function breadcrumbLD(items) {
+    const el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem', position: i + 1, name: it.name, item: it.url
+      }))
+    });
+    document.head.appendChild(el);
   }
 
   function rankOf(dishName) {
@@ -160,7 +217,7 @@
   function shopCard(s, c) {
     const photo = s.img
       ? `<div class="shop-photo">
-           <img src="${esc(withShare(s.img))}" alt="${esc(c.name)}街边店铺示意图" loading="lazy" onerror="this.parentNode.style.display='none'">
+           <img ${photoAttrs(s.img, 640, 480)} ${IMG_FALLBACK} alt="${esc(c.name)}街边店铺示意图">
            <span>示意图</span>
          </div>`
       : '';
@@ -678,23 +735,39 @@
     bindChrome();
 
     if (shopRoot) {
-      document.title = targetDish
+      const title = targetDish
         ? `${targetDish}去哪吃 · ${city.name} · 一城一味`
         : `${city.name}去哪吃 · 一城一味`;
-      const desc = document.querySelector('meta[name="description"]');
-      if (desc) desc.setAttribute('content',
-        targetDish
-          ? `${city.name}${targetDish}去哪吃：具体店铺、地址与高德/百度地图路线。`
-          : `${city.name}去哪吃：按菜品整理的名店、地址与高德/百度地图路线。`);
+      const desc = targetDish
+        ? `${city.name}${targetDish}去哪吃：具体店铺、地址与高德/百度地图路线。`
+        : `${city.name}去哪吃：按菜品整理的名店、地址与高德/百度地图路线。`;
+      setShare({
+        title,
+        desc,
+        image: (targetDish ? (city.dishes.find(d => d.name === targetDish) || {}).img : null) || city.cover,
+        url: `${SITE}/shops.html?id=${city.id}${targetDish ? '&dish=' + encodeURIComponent(targetDish) : ''}`
+      });
+      breadcrumbLD([
+        { name: '首页', url: `${SITE}/` },
+        { name: city.name, url: `${SITE}/city.html?id=${city.id}` },
+        { name: targetDish ? `${targetDish}去哪吃` : '去哪吃', url: `${SITE}/shops.html?id=${city.id}` }
+      ]);
       renderShopPage(city);
       revealAll();
       return;
     }
 
-    document.title = `${city.name}必吃美食 · 一城一味`;
-    const desc = document.querySelector('meta[name="description"]');
-    if (desc) desc.setAttribute('content',
-      `${city.name}必吃美食：${city.dishes.map(d => d.name).join('、')}。${city.tagline}人均 ${city.budget[0]}–${city.budget[1]} 元。`);
+    setShare({
+      title: `${city.name}必吃美食 · 一城一味`,
+      desc: `${city.name}必吃美食：${city.dishes.map(d => d.name).join('、')}。${city.tagline}人均 ${city.budget[0]}–${city.budget[1]} 元。`,
+      image: city.cover,
+      url: `${SITE}/city.html?id=${city.id}`
+    });
+    breadcrumbLD([
+      { name: '首页', url: `${SITE}/` },
+      { name: '目的地', url: `${SITE}/#destinations` },
+      { name: city.name, url: `${SITE}/city.html?id=${city.id}` }
+    ]);
 
     root.innerHTML = renderHero(city) + renderDishes(city) + shopCallout(city) + renderTips(city) + renderNav(city);
     revealAll();

@@ -456,6 +456,7 @@ button {
   animation: marquee 42s linear infinite;
 }
 .ticker:hover .ticker-track { animation-play-state: paused; }
+.ticker.is-paused .ticker-track { animation-play-state: paused; }
 .ticker-item {
   display: flex;
   align-items: center;
@@ -2351,4 +2352,67 @@ button {
   .score-note summary i { display: none; }
   .city-nav a strong { font-size: 16px; }
   .sec-row { margin-bottom: 20px; }
+}
+
+/* ==========================================================================
+   全局可用性补丁
+   ========================================================================== */
+
+/* 键盘用户跳过导航直达内容 */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 18px;
+  border-radius: 0 0 var(--radius-s) var(--radius-s);
+  background: var(--red);
+  color: #FFF6EC;
+  font-size: 13.5px;
+  text-decoration: none;
+  transition: top .2s var(--ease);
+}
+.skip-link:focus { top: 0; }
+
+/* 焦点兜底：只在键盘操作时出现，鼠标点击不留框 */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* 回到顶部 */
+.to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 90;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgba(251, 246, 238, .92);
+  backdrop-filter: blur(8px);
+  color: var(--ink-soft);
+  font-size: 17px;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity .25s var(--ease), transform .25s var(--ease), visibility .25s;
+  box-shadow: var(--shadow-s);
+}
+.to-top.show { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { color: var(--red); border-color: rgba(191, 59, 43, .3); }
+
+@media (max-width: 620px) {
+  .to-top { right: 14px; bottom: 14px; width: 40px; height: 40px; }
 }
