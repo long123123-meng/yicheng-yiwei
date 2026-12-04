@@ -103,7 +103,7 @@
 
   /* 每座城市都要有自己的一版标题、描述、分享图和 canonical，
      否则所有详情页在搜索结果与分享卡片里都长成同一个首页。 */
-  const SITE = 'https://yicheng-yiwei.app.workbuddy.host';
+  const SITE = 'https://long123123-meng.github.io/yicheng-yiwei';
 
   function setMeta(property, content) {
     if (!content) return;

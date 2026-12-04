@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yicheng-yiwei.app.workbuddy.host/sitemap.xml
+Sitemap: https://long123123-meng.github.io/yicheng-yiwei/sitemap.xml
