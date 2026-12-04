@@ -1,0 +1,20 @@
+# 图片生成中间产物（未压缩原图，页面未引用）
+assets/img/_gen/
+
+# 本地调试截图与临时文件
+/*.png
+/_*
+
+# 发布产物
+*.genie
+
+# 依赖与工具缓存
+node_modules/
+.workbuddy/
+.vscode/
+.idea/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+*.log

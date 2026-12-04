@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一城一味 · 城市旅游美食大全</title>
+<meta name="description" content="收录中国九座城市的必吃美食，从街边小摊到百年老店，用一张卡片读懂一座城的味道。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23BF3B2B'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23FFF6EC' font-family='sans-serif'%3E%E5%91%B3%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<!-- ============ 顶部导航 ============ -->
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">味</span>
+      <span class="brand-text">
+        <strong>一城一味</strong>
+        <em>CITY · FOOD · TRAVEL</em>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="主导航">
+      <a href="#destinations">目的地</a>
+      <a href="#ranking">必吃榜单</a>
+      <a href="#about">关于我们</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="searchToggle" aria-label="搜索美食">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      </button>
+      <a class="btn btn-primary" href="#destinations">开始探索</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ 首屏 ============ -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <div class="wrap hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow" id="heroMeta"><span class="dot"></span>已收录 21 座城市 · 200 道必吃</p>
+        <h1>一城一味<br><span class="accent">吃懂中国</span></h1>
+        <p class="lede">
+          从成都的牛油红锅，到广州的一盅两件。<br>
+          我们把每座城市最有烟火气的那几口，整理成了卡片。
+        </p>
+
+        <form class="search" id="heroSearch" role="search" onsubmit="return false;">
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <input type="search" id="searchInput" placeholder="搜城市、菜品或口味，比如「火锅」「早茶」" autocomplete="off" aria-label="搜索城市或美食">
+          <button class="btn btn-primary" type="submit">搜索</button>
+        </form>
+
+        <div class="hot-tags">
+          <span class="hot-label">大家都在搜</span>
+          <button class="tag" data-search="火锅">火锅</button>
+          <button class="tag" data-search="生煎">生煎</button>
+          <button class="tag" data-search="凉皮">凉皮</button>
+          <button class="tag" data-search="冰粉">冰粉</button>
+          <button class="tag" data-search="烤鸭">烤鸭</button>
+        </div>
+      </div>
+
+      <!-- 右侧海报卡片堆 -->
+      <div class="hero-deck" aria-hidden="true">
+        <div class="deck-card d1" style="--c1:#DCA046;--c2:#8A4A12;">
+          <img class="deck-photo" src="assets/img/cities/xian.jpg" alt="" loading="eager" onerror="this.remove()">
+          <span class="deck-char">西</span>
+          <div class="deck-info"><strong>西安</strong><em>肉夹馍 · 泡馍</em></div>
+        </div>
+        <div class="deck-card d2" style="--c1:#5FA07C;--c2:#24503C;">
+          <img class="deck-photo" src="assets/img/cities/guangzhou.jpg" alt="" loading="eager" onerror="this.remove()">
+          <span class="deck-char">广</span>
+          <div class="deck-info"><strong>广州</strong><em>虾饺 · 烧鹅</em></div>
+        </div>
+        <div class="deck-card d3" style="--c1:#F0663F;--c2:#9C1F16;">
+          <img class="deck-photo" src="assets/img/cities/chengdu.jpg" alt="" loading="eager" onerror="this.remove()">
+          <span class="deck-char">成</span>
+          <div class="deck-info"><strong>成都</strong><em>火锅 · 串串</em></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 菜品跑马灯 -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker-track" id="tickerTrack"></div>
+    </div>
+  </section>
+
+  <!-- ============ 数据条 ============ -->
+  <section class="stats">
+    <div class="wrap stats-inner">
+      <div class="stat">
+        <strong id="statCities" data-count="21">21</strong><span>座城市在路上</span>
+      </div>
+      <div class="stat">
+        <strong id="statDishes" data-count="200">200</strong><span>道本地必吃</span>
+      </div>
+      <div class="stat">
+        <strong id="statRegions" data-count="7">7</strong><span>大风味区域</span>
+      </div>
+      <div class="stat">
+        <strong data-count="340" data-suffix="+">340+</strong><span>篇吃货实地笔记</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 目的地 ============ -->
+  <section class="destinations" id="destinations">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow"><span class="dot"></span>DESTINATIONS</p>
+          <h2>挑一座城，<br class="br-m">从吃开始</h2>
+        </div>
+        <p class="section-desc">
+          每张卡片都是一份城市味道的索引：<br class="br-d">
+          写着这座城最值得排队的那几口，以及它为什么好吃。
+        </p>
+      </div>
+
+      <!-- 筛选按钮由 app.js 依据 REGIONS 生成 -->
+      <div class="filter-bar" id="filterBar" role="tablist" aria-label="按风味筛选"></div>
+
+      <!-- 更多筛选：热度 / 价格 / 食品种类 / 评分 -->
+      <div class="adv-filters" id="advFilters" aria-label="更多筛选">
+        <div class="adv-row">
+          <label class="adv-field"><span>热度</span>
+            <select id="fHeat" aria-label="按热度筛选">
+              <option value="all">全部热度</option>
+              <option value="hot">热门（≥70）</option>
+              <option value="warm">适中（50–69）</option>
+              <option value="cool">小众（&lt;50）</option>
+            </select>
+          </label>
+          <label class="adv-field"><span>价格</span>
+            <select id="fPrice" aria-label="按人均预算筛选">
+              <option value="all">全部预算</option>
+              <option value="low">经济（≤¥50）</option>
+              <option value="mid">适中（¥51–80）</option>
+              <option value="high">品质（&gt;¥80）</option>
+            </select>
+          </label>
+          <label class="adv-field"><span>食品种类</span>
+            <select id="fKind" aria-label="按食品种类筛选"><option value="all">全部种类</option></select>
+          </label>
+          <label class="adv-field"><span>评分</span>
+            <select id="fRating" aria-label="按编辑评分筛选">
+              <option value="all">全部评分</option>
+              <option value="top">高分（≥4.5）</option>
+              <option value="good">良好（4.0–4.4）</option>
+              <option value="basic">平实（&lt;4.0）</option>
+            </select>
+          </label>
+          <button class="filter-reset" id="filterReset" type="button">重置筛选</button>
+        </div>
+        <p class="filter-summary" id="filterSummary" aria-live="polite"></p>
+      </div>
+
+      <div class="grid" id="grid"><!-- 卡片由 JS 渲染 --></div>
+
+      <p class="empty" id="empty">没有找到符合条件的城市，试试放宽筛选条件 🍜</p>
+    </div>
+  </section>
+
+  <!-- ============ 必吃榜单 ============ -->
+  <section class="ranking" id="ranking">
+    <div class="wrap ranking-inner">
+      <div class="ranking-head">
+        <p class="eyebrow"><span class="dot"></span>WEEKLY TOP 5</p>
+        <h2>本周热吃榜</h2>
+        <p class="ranking-sub">由编辑按菜品辨识度、本地口碑与排队热度整理，<br>每周更新一次。</p>
+        <a class="rank-more" href="#destinations">按城市浏览全部 <span aria-hidden="true">→</span></a>
+      </div>
+      <ol class="rank-list" id="rankList"><!-- JS 渲染 --></ol>
+    </div>
+  </section>
+
+  <!-- ============ 关于 ============ -->
+  <section class="about" id="about">
+    <div class="wrap">
+      <div class="about-inner">
+        <h2>好吃的城市，<br>值得被认真记录。</h2>
+        <p>
+          「一城一味」不做千篇一律的排行榜。我们更愿意告诉你：成都人几点去吃火锅不用排队，
+          西安哪家泡馍要自己掰，广州的早茶为什么一定要配一壶普洱。
+        </p>
+        <p class="about-note">
+          <strong>关于评分：</strong>本站分数是<strong>编辑评分</strong>，不是用户真实评价，也不代表平台或官方结论。
+          旧版 4.6–4.9 的占位分已作废；现按「代表性与辨识度 30% / 口碑稳定性 25% / 性价比 20% / 体验完整度 15% / 游客友好度 10%」
+          五项各打 1–5 分加权得出，满分 5 分。每座城市的分项可在详情页「评分怎么来的」展开查看。
+          菜品价格为参考价，会随季节和店家变化。
+        </p>
+        <p class="about-note">
+          <strong>和点评平台不一样的地方：</strong>平台回答「哪家店评分高」，我们回答「这道菜我吃不吃得下、该点多少」。
+          每道菜都标了<strong>辣 / 麻 / 酸 / 甜</strong>四格口味条和<strong>外地人友好度</strong>；
+          「去哪吃」页里每道菜还有一份<strong>避坑档案</strong>——三条能自己上桌验证的经验，而不是替某家店打分。
+          收录与排序<strong>不接商家推广</strong>，也不做团购返佣。
+        </p>
+        <p class="about-sign">如果你也有一座想被写下来的城市，欢迎告诉我们。</p>
+        <a class="btn btn-ghost" href="mailto:hello@yichengyiwei.cn">推荐一座城市 →</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ 页脚 ============ -->
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark small">味</span>
+      <div>
+        <strong>一城一味</strong>
+        <p>用心记录中国城市的烟火气</p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="#destinations">目的地</a>
+      <a href="#ranking">必吃榜单</a>
+      <a href="#about">关于我们</a>
+    </div>
+    <p class="copyright">© 2026 一城一味 · 演示数据 · 评分为编辑判断，非用户真实评价</p>
+  </div>
+</footer>
+
+<script>
+  /* 线上分享链接要求所有静态资源带 sharecode，首屏静态图在此补齐 */
+  (function () {
+    var code = new URLSearchParams(location.search).get('sharecode');
+    if (!code) return;
+    document.querySelectorAll('img[src^="assets/"]').forEach(function (img) {
+      var src = img.getAttribute('src');
+      if (src.indexOf('sharecode=') < 0) {
+        img.setAttribute('src', src + (src.indexOf('?') > -1 ? '&' : '?') + 'sharecode=' + encodeURIComponent(code));
+      }
+    });
+  })();
+</script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

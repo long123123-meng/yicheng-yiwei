@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>去哪吃 · 一城一味</title>
+<meta name="description" content="一城一味 · 按菜品整理的城市名店、地址与地图路线">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23BF3B2B'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23FFF6EC' font-family='sans-serif'%3E%E5%91%B3%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">味</span>
+      <span class="brand-text">
+        <strong>一城一味</strong>
+        <em>CITY · FOOD · TRAVEL</em>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="主导航">
+      <a href="index.html#destinations">目的地</a>
+      <a href="index.html#ranking">必吃榜单</a>
+      <a href="index.html#about">关于我们</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="searchToggle" aria-label="回到首页搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      </button>
+      <a class="btn btn-primary" href="index.html#destinations">全部城市</a>
+    </div>
+  </div>
+</header>
+
+<main class="city-page shop-page">
+  <div class="wrap">
+    <nav class="crumb" id="crumb" aria-label="面包屑"></nav>
+    <div id="shopRoot"><!-- 由 city.js 渲染 --></div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark small">味</span>
+      <div>
+        <strong>一城一味</strong>
+        <p>用心记录中国城市的烟火气</p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <a href="index.html#destinations">目的地</a>
+      <a href="index.html#ranking">必吃榜单</a>
+      <a href="index.html#about">关于我们</a>
+    </div>
+    <p class="copyright">© 2026 一城一味 · 本站内容为演示数据</p>
+  </div>
+</footer>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/flavor.js"></script>
+<script src="assets/js/city.js"></script>
+</body>
+</html>

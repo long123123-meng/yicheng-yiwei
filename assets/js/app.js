@@ -1,0 +1,421 @@
+/* ==========================================================================
+   一城一味 · 首页交互
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const $  = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 线上分享链接需要 sharecode 才能访问子页面，站内跳转自动带上 */
+  const shareCode = new URLSearchParams(location.search).get('sharecode') || '';
+  const withShare = (url) => shareCode ? url + (url.includes('?') ? '&' : '?') + 'sharecode=' + encodeURIComponent(shareCode) : url;
+
+  const grid     = $('#grid');
+  const emptyBox = $('#empty');
+  const searchInput = $('#searchInput');
+
+  let state = { region: 'all', query: '', heat: 'all', price: 'all', kind: 'all', rating: 'all' };
+
+  /* ------------------------------------------------------------------
+     渲染：目的地卡片
+     保留要素：分类（菜系 / 风味区）、评分、人均预算、必吃数、详情入口
+  ------------------------------------------------------------------ */
+  function cardHTML(city, index) {
+    const dishNames = city.dishes.map(d => d.name);
+    const coverImg = city.cover
+      ? `<div class="cover-photo">
+           <img src="${withShare(city.cover)}" alt="${city.name}城市风景" loading="lazy" onerror="this.parentNode.remove()">
+           <span class="cover-scrim"></span>
+         </div>`
+      : '';
+
+    return `
+      <a class="card" href="${withShare('city.html?id=' + city.id)}" data-id="${city.id}" data-region="${city.region}"
+         data-heat="${city.heatTier}" data-price="${city.priceTier}" data-rating="${city.ratingTier}"
+         data-cuisine="${city.cuisine}"
+         data-kinds="${(city.richKinds || []).join(' ')}"
+         aria-label="${city.name}：${city.cuisine}，人均 ${city.budget[0]} 到 ${city.budget[1]} 元，编辑评分 ${city.rating}"
+         data-search="${[city.name, city.en, city.cuisine, city.badge, city.tagline, REGIONS[city.region].name, ...dishNames].join(' ').toLowerCase()}"
+         style="--c1:${city.c1};--c2:${city.c2};transition-delay:${Math.min(index, 8) * 55}ms">
+        <div class="card-cover">
+          <div class="cover-art"><span class="char">${city.char}</span></div>
+          ${coverImg}
+          <div class="cover-top">
+            <span class="badge">${city.badge}</span>
+            <span class="rating" title="编辑评分（非用户评价），口径见页面底部说明">${city.rating}</span>
+          </div>
+          <div class="cover-bottom">
+            <h3>${city.name}</h3>
+            <span class="cover-en">${city.en}</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="cuisine">${city.cuisine}</span>
+            <span class="sep"></span>
+            <span class="region">${REGIONS[city.region].name}风味</span>
+            <span class="heat-tag" title="站内热度指数：必吃数 50% + 编辑评分 30% + 热吃榜名次 20%，非真实流量">热度 ${city.heat}</span>
+          </div>
+          <p class="tagline">${city.tagline}</p>
+          <div class="card-foot">
+            <span class="foot-stats">
+              <b>${city.mustEat}</b> 道必吃<i>·</i>人均 <b>¥${city.budget[0]}–${city.budget[1]}</b>
+            </span>
+            <span class="go">查看详情 <span aria-hidden="true">→</span></span>
+          </div>
+        </div>
+      </a>`;
+  }
+
+  function renderCards() {
+    grid.innerHTML = CITIES.map(cardHTML).join('');
+    observeCards();
+  }
+
+  /* 卡片进场（IntersectionObserver + stagger） */
+  function observeCards() {
+    const cards = $$('.card', grid);
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      cards.forEach(c => c.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    cards.forEach(c => io.observe(c));
+    // 兜底：任何情况下都不允许卡片长期处于不可见状态
+    setTimeout(() => cards.forEach(c => c.classList.add('in')), 1800);
+  }
+
+  /* ------------------------------------------------------------------
+     渲染：跑马灯
+  ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------
+     渲染：筛选按钮 / 统计数字（均由数据推导，扩城不用改 HTML）
+  ------------------------------------------------------------------ */
+  function renderFilters() {
+    const bar = $('#filterBar');
+    if (!bar) return;
+    const countOf = key => key === 'all' ? CITIES.length : CITIES.filter(c => c.region === key).length;
+    const list = [{ key: 'all', name: '全部' }]
+      .concat(Object.keys(REGIONS).map(k => ({ key: k, name: REGIONS[k].name })));
+
+    bar.innerHTML = list.map((r, i) => `
+      <button class="filter${i === 0 ? ' is-active' : ''}" data-filter="${r.key}"
+              aria-pressed="${i === 0}">${r.name}<span class="count">${countOf(r.key)}</span></button>`).join('');
+  }
+
+  /* 食品种类：菜品类型 + 菜系，均由数据推导 */
+  function renderKindOptions() {
+    const sel = $('#fKind');
+    if (!sel) return;
+    const kinds = [...new Set(CITIES.flatMap(c => c.dishes.map(d => d.kind || '招牌')))];
+    const cuisines = [...new Set(CITIES.map(c => c.cuisine))];
+    const kindLabel = { 招牌: '招牌突出（≥4 道）', 小吃: '小吃丰富（≥2 道）', 饮品: '饮品丰富（≥2 道）' };
+    const opt = (v, label) => `<option value="${v}">${label || v}</option>`;
+    sel.innerHTML = `<option value="all">全部种类</option>
+      <optgroup label="按菜品类型（丰富度）">${kinds.map(k => opt(k, kindLabel[k])).join('')}</optgroup>
+      <optgroup label="按风味菜系">${cuisines.map(c => opt(c)).join('')}</optgroup>`;
+  }
+
+  function renderStats() {
+    const mustEat = CITIES.reduce((n, c) => n + c.mustEat, 0);
+    const regions = Object.keys(REGIONS).length;
+    const set = (sel, val) => {
+      const el = $(sel);
+      if (!el) return;
+      el.dataset.count = val;
+      el.textContent = val;
+    };
+    set('#statCities', CITIES.length);
+    set('#statDishes', mustEat);
+    set('#statRegions', regions);
+
+    const meta = $('#heroMeta');
+    if (meta) meta.innerHTML = `<span class="dot"></span>已收录 ${CITIES.length} 座城市 · ${mustEat} 道必吃`;
+  }
+
+  function renderTicker() {
+    const track = $('#tickerTrack');
+    if (!track) return;
+    const items = CITIES.flatMap(c => c.dishes.map(d => `${c.name} · ${d.name}`));
+    const unit = items.map(t => `<span class="ticker-item">${t}<i>✳</i></span>`).join('');
+    track.innerHTML = unit + unit;   // 两份，实现无缝滚动
+    // 每个条目约 1.55s，条目变多时保持同样的阅读速度
+    track.style.animationDuration = Math.round(items.length * 1.55) + 's';
+  }
+
+  /* ------------------------------------------------------------------
+     渲染：榜单
+  ------------------------------------------------------------------ */
+  function renderRanking() {
+    const list = $('#rankList');
+    if (!list) return;
+
+    /* 按「城市 + 菜名」回查，保证榜单图与榜单文字是同一条数据 */
+    const cityOf = name => CITIES.find(c => c.name === name);
+    const photoOf = (cityName, dishName) => {
+      const city = cityOf(cityName);
+      const dish = city && city.dishes.find(d => d.name === dishName);
+      return dish && dish.img ? dish.img : null;
+    };
+
+    list.innerHTML = RANKING.map((it, i) => {
+      const city = cityOf(it.city);
+      const img = photoOf(it.city, it.dish);
+      const thumb = img
+        ? `<span class="rank-thumb"><img src="${withShare(img)}" alt="${it.city}${it.dish}" loading="lazy" onerror="this.parentNode.remove()"></span>`
+        : '';
+      /* 整行可点：跳到对应城市的必吃清单，并带上菜名用于高亮 */
+      const href = city
+        ? withShare(`city.html?id=${city.id}&dish=${encodeURIComponent(it.dish)}#dishes`)
+        : withShare('index.html#destinations');
+      return `
+      <li>
+        <a class="rank-item" href="${href}" aria-label="第 ${i + 1} 名：${it.city}${it.dish}，查看该城市必吃清单">
+          <span class="rank-no">${String(i + 1).padStart(2, '0')}</span>
+          ${thumb}
+          <div class="rank-main">
+            <strong>${it.dish}</strong>
+            <span>${it.city} · ${it.note}</span>
+          </div>
+          <div class="rank-heat">
+            <span class="heat-bar"><i style="--heat:${it.heat / 100}"></i></span>
+            ${it.heat}
+          </div>
+          <span class="rank-go" aria-hidden="true">→</span>
+        </a>
+      </li>`;
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------------
+     筛选 + 搜索
+  ------------------------------------------------------------------ */
+  function applyFilters() {
+    const q = state.query.trim().toLowerCase();
+    let visible = 0;
+
+    $$('.card', grid).forEach(card => {
+      const matchRegion = state.region === 'all' || card.dataset.region === state.region;
+      const matchQuery  = !q || card.dataset.search.includes(q);
+      const matchHeat   = state.heat   === 'all' || card.dataset.heat   === state.heat;
+      const matchPrice  = state.price  === 'all' || card.dataset.price  === state.price;
+      const matchRating = state.rating === 'all' || card.dataset.rating === state.rating;
+      const matchKind   = state.kind   === 'all' ||
+        (card.dataset.kinds || '').split(' ').includes(state.kind) ||
+        card.dataset.cuisine === state.kind;
+      const ok = matchRegion && matchQuery && matchHeat && matchPrice && matchRating && matchKind;
+
+      if (ok) {
+        visible++;
+        card.style.display = '';
+        // 重新触发进场动画
+        card.classList.remove('is-out');
+        requestAnimationFrame(() => card.classList.add('in'));
+      } else {
+        card.classList.add('is-out');
+        card.style.display = 'none';
+      }
+    });
+
+    emptyBox.classList.toggle('show', visible === 0);
+
+    // 结果摘要：有筛选时说明命中数量，并列出正在生效的条件
+    const summary = $('#filterSummary');
+    if (summary) {
+      const names = [];
+      if (state.region !== 'all') names.push(REGIONS[state.region].name);
+      if (state.query.trim()) names.push(`「${state.query.trim()}」`);
+      if (state.heat !== 'all') names.push($('#fHeat').selectedOptions[0].textContent);
+      if (state.price !== 'all') names.push($('#fPrice').selectedOptions[0].textContent);
+      if (state.kind !== 'all') names.push(state.kind);
+      if (state.rating !== 'all') names.push($('#fRating').selectedOptions[0].textContent);
+      summary.textContent = names.length
+        ? `当前条件：${names.join(' · ')} — 共 ${visible} 座城市`
+        : `共 ${visible} 座城市 · 热度为站内综合指数，非真实流量`;
+    }
+  }
+
+  function syncFilterCounts() {
+    $$('.filter').forEach(btn => {
+      const key = btn.dataset.filter;
+      const count = key === 'all' ? CITIES.length : CITIES.filter(c => c.region === key).length;
+      const el = $('.count', btn);
+      if (el) el.textContent = count;
+    });
+  }
+
+  function setRegion(key) {
+    state.region = key;
+    $$('.filter').forEach(b => {
+      const on = b.dataset.filter === key;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+  }
+
+  function bindFilters() {
+    $$('.filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setRegion(btn.dataset.filter);
+        applyFilters();
+      });
+    });
+  }
+
+  function bindSearch() {
+    const form = $('#heroSearch');
+
+    searchInput.addEventListener('input', () => {
+      state.query = searchInput.value;
+      // 有关键词时回到"全部"，避免区域筛选把结果挡掉
+      if (state.query.trim() && state.region !== 'all') setRegion('all');
+      applyFilters();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.query = searchInput.value;
+      if (state.query.trim() && state.region !== 'all') setRegion('all');
+      applyFilters();
+      document.getElementById('destinations').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    $('#searchToggle').addEventListener('click', () => {
+      document.getElementById('destinations').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => searchInput.focus({ preventScroll: true }), 420);
+    });
+
+    $$('.tag[data-search]').forEach(tag => {
+      tag.addEventListener('click', () => {
+        searchInput.value = tag.dataset.search;
+        state.query = tag.dataset.search;
+        setRegion('all');
+        applyFilters();
+        document.getElementById('destinations').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  function bindAdvancedFilters() {
+    const map = { '#fHeat': 'heat', '#fPrice': 'price', '#fKind': 'kind', '#fRating': 'rating' };
+    Object.keys(map).forEach(sel => {
+      const el = $(sel);
+      if (!el) return;
+      el.addEventListener('change', () => { state[map[sel]] = el.value; applyFilters(); });
+    });
+
+    const reset = $('#filterReset');
+    if (reset) reset.addEventListener('click', () => {
+      state = { region: 'all', query: '', heat: 'all', price: 'all', kind: 'all', rating: 'all' };
+      searchInput.value = '';
+      Object.keys(map).forEach(sel => { const el = $(sel); if (el) el.value = 'all'; });
+      setRegion('all');
+      applyFilters();
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     数字滚动
+  ------------------------------------------------------------------ */
+  function bindCounters() {
+    const nums = $$('.stat strong');
+    const run = (el) => {
+      const target = Number(el.dataset.count) || 0;
+      const suffix = el.dataset.suffix || '';
+      const final = target + suffix;
+      if (reduceMotion) { el.textContent = final; return; }
+
+      const dur = 1100;
+      const t0 = performance.now();
+      const tick = (now) => {
+        const p = Math.min((now - t0) / dur, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      // 兜底：动画结束后强制落到终值，避免掉帧导致数字停在中途
+      setTimeout(() => { el.textContent = final; }, dur + 250);
+    };
+
+    if (!('IntersectionObserver' in window)) { nums.forEach(run); return; }
+
+    // 首屏内已可见的直接开始，不等观察器回调
+    const inView = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.top < window.innerHeight && r.bottom > 0;
+    };
+    const rest = nums.filter(el => {
+      if (inView(el)) { run(el); return false; }
+      return true;
+    });
+
+    if (!rest.length) return;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { run(e.target); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.5 });
+    rest.forEach(n => io.observe(n));
+  }
+
+  /* ------------------------------------------------------------------
+     杂项：吸顶阴影 / 榜单热条
+  ------------------------------------------------------------------ */
+  function bindScrolled() {
+    const header = $('.site-header');
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  function bindRankingReveal() {
+    const section = $('#ranking');
+    if (!section) return;
+    if (!('IntersectionObserver' in window)) { section.classList.add('in'); return; }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { section.classList.add('in'); io.unobserve(section); }
+      });
+    }, { threshold: 0.25 });
+    io.observe(section);
+    // 兜底：热力条最终必须显示为真实数值
+    setTimeout(() => section.classList.add('in'), 4000);
+  }
+
+  /* ------------------------------------------------------------------
+     初始化
+  ------------------------------------------------------------------ */
+  function init() {
+    renderFilters();
+    renderKindOptions();
+    renderStats();
+    syncFilterCounts();
+    renderCards();
+    renderTicker();
+    renderRanking();
+    bindFilters();
+    bindAdvancedFilters();
+    bindSearch();
+    bindCounters();
+    bindScrolled();
+    bindRankingReveal();
+    applyFilters(); // 初始化结果摘要
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
