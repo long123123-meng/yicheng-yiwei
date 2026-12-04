@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>一城一味 · 城市旅游美食大全</title>
-<meta name="description" content="收录中国九座城市的必吃美食，从街边小摊到百年老店，用一张卡片读懂一座城的味道。">
+<meta name="description" content="收录中国 53 座城市的 378 道必吃美食，从街边小摊到百年老店，用一张卡片读懂一座城的味道。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23BF3B2B'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23FFF6EC' font-family='sans-serif'%3E%E5%91%B3%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/css/style.css">
 </head>
@@ -24,7 +24,7 @@
     <nav class="nav" aria-label="主导航">
       <a href="#destinations">目的地</a>
       <a href="#ranking">必吃榜单</a>
-      <a href="#about">关于我们</a>
+      <a href="#recommend">推荐城市</a>
     </nav>
 
     <div class="header-actions">
@@ -45,7 +45,7 @@
 
     <div class="wrap hero-inner">
       <div class="hero-copy">
-        <p class="eyebrow" id="heroMeta"><span class="dot"></span>已收录 21 座城市 · 200 道必吃</p>
+        <p class="eyebrow" id="heroMeta"><span class="dot"></span>已收录 53 座城市 · 378 道必吃</p>
         <h1>一城一味<br><span class="accent">吃懂中国</span></h1>
         <p class="lede">
           从成都的牛油红锅，到广州的一盅两件。<br>
@@ -98,16 +98,16 @@
   <section class="stats">
     <div class="wrap stats-inner">
       <div class="stat">
-        <strong id="statCities" data-count="21">21</strong><span>座城市在路上</span>
+        <strong id="statCities" data-count="53">53</strong><span>座城市在路上</span>
       </div>
       <div class="stat">
-        <strong id="statDishes" data-count="200">200</strong><span>道本地必吃</span>
+        <strong id="statDishes" data-count="378">378</strong><span>道本地必吃</span>
       </div>
       <div class="stat">
-        <strong id="statRegions" data-count="7">7</strong><span>大风味区域</span>
+        <strong id="statRegions" data-count="8">8</strong><span>大风味区域</span>
       </div>
       <div class="stat">
-        <strong data-count="340" data-suffix="+">340+</strong><span>篇吃货实地笔记</span>
+        <strong data-count="378">378</strong><span>道菜标了口味坐标</span>
       </div>
     </div>
   </section>
@@ -183,29 +183,80 @@
     </div>
   </section>
 
-  <!-- ============ 关于 ============ -->
-  <section class="about" id="about">
+  <!-- ============ 游客推荐城市 ============ -->
+  <section class="recommend" id="recommend">
     <div class="wrap">
-      <div class="about-inner">
-        <h2>好吃的城市，<br>值得被认真记录。</h2>
-        <p>
-          「一城一味」不做千篇一律的排行榜。我们更愿意告诉你：成都人几点去吃火锅不用排队，
-          西安哪家泡馍要自己掰，广州的早茶为什么一定要配一壶普洱。
+      <div class="recommend-head">
+        <p class="eyebrow"><span class="dot"></span>YOUR CITY · YOUR STORY</p>
+        <h2>推荐一座城市，<br>让小城也被看见。</h2>
+        <p class="recommend-lede">
+          不必是热门旅游城市。故乡的县城、路过的小镇、一家让你记很久的小店，都值得被推荐。
+          游客自己填写、自己上传，最新投稿会直接显示在这里。
         </p>
-        <p class="about-note">
-          <strong>关于评分：</strong>本站分数是<strong>编辑评分</strong>，不是用户真实评价，也不代表平台或官方结论。
-          旧版 4.6–4.9 的占位分已作废；现按「代表性与辨识度 30% / 口碑稳定性 25% / 性价比 20% / 体验完整度 15% / 游客友好度 10%」
-          五项各打 1–5 分加权得出，满分 5 分。每座城市的分项可在详情页「评分怎么来的」展开查看。
-          菜品价格为参考价，会随季节和店家变化。
-        </p>
-        <p class="about-note">
-          <strong>和点评平台不一样的地方：</strong>平台回答「哪家店评分高」，我们回答「这道菜我吃不吃得下、该点多少」。
-          每道菜都标了<strong>辣 / 麻 / 酸 / 甜</strong>四格口味条和<strong>外地人友好度</strong>；
-          「去哪吃」页里每道菜还有一份<strong>避坑档案</strong>——三条能自己上桌验证的经验，而不是替某家店打分。
-          收录与排序<strong>不接商家推广</strong>，也不做团购返佣。
-        </p>
-        <p class="about-sign">如果你也有一座想被写下来的城市，欢迎告诉我们。</p>
-        <a class="btn btn-ghost" href="mailto:hello@yichengyiwei.cn">推荐一座城市 →</a>
+      </div>
+
+      <div class="recommend-grid">
+        <form class="rec-form" id="recForm" novalidate>
+          <div class="rec-form-head">
+            <h3>我来推荐</h3>
+            <span>一条推荐，约 1 分钟</span>
+          </div>
+
+          <div class="rec-row">
+            <label class="rec-field">
+              <span>城市 / 县城</span>
+              <input id="recCity" type="text" maxlength="30" required placeholder="比如：长汀">
+            </label>
+            <label class="rec-field">
+              <span>所在省 / 市</span>
+              <input id="recRegion" type="text" maxlength="40" required placeholder="比如：福建 · 龙岩">
+            </label>
+          </div>
+
+          <div class="rec-row">
+            <label class="rec-field">
+              <span>最想推荐的一道菜</span>
+              <input id="recDish" type="text" maxlength="40" required placeholder="比如：长汀豆腐干">
+            </label>
+            <label class="rec-field">
+              <span>怎么称呼你（选填）</span>
+              <input id="recContributor" type="text" maxlength="20" placeholder="游客 / 昵称均可">
+            </label>
+          </div>
+
+          <label class="rec-field">
+            <span>为什么推荐它</span>
+            <textarea id="recReason" rows="4" maxlength="500" required placeholder="写下你吃到什么、看到什么，以及为什么想让别人也去一趟。"></textarea>
+            <em class="rec-counter"><b id="recCountNum">0</b> / 500</em>
+          </label>
+
+          <div class="rec-photo-row">
+            <label class="rec-upload" for="recPhoto">
+              <input id="recPhoto" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+              <span id="recPhotoLabel">+ 添加一张照片（选填）</span>
+            </label>
+            <div class="rec-thumb" id="recThumb" hidden>
+              <img id="recThumbImg" alt="照片预览">
+              <button type="button" id="recPhotoClear">移除</button>
+            </div>
+          </div>
+          <p class="rec-photo-tip">图片会自动压缩后上传，只保留 JPG 格式；不传照片也可以提交。</p>
+
+          <p class="rec-status" id="recStatus" role="status" aria-live="polite"></p>
+          <button class="btn btn-primary rec-submit" id="recSubmit" type="submit">提交推荐</button>
+        </form>
+
+        <div class="rec-panel">
+          <div class="rec-panel-head">
+            <h3>最新游客推荐</h3>
+            <span id="recTotal">加载中…</span>
+          </div>
+          <div class="rec-list" id="recList"></div>
+          <p class="rec-empty" id="recEmpty">还没有游客投稿，来做第一个推荐的人。</p>
+          <p class="rec-disclaimer">
+            游客投稿仅代表个人体验，未经本站编辑核实，也不代表官方收录。请不要填写手机号、住址等私人信息。
+          </p>
+        </div>
       </div>
     </div>
   </section>
@@ -225,7 +276,7 @@
     <div class="footer-links">
       <a href="#destinations">目的地</a>
       <a href="#ranking">必吃榜单</a>
-      <a href="#about">关于我们</a>
+      <a href="#recommend">推荐城市</a>
     </div>
     <p class="copyright">© 2026 一城一味 · 演示数据 · 评分为编辑判断，非用户真实评价</p>
   </div>
@@ -244,7 +295,9 @@
     });
   })();
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
 <script src="assets/js/data.js"></script>
 <script src="assets/js/app.js"></script>
+<script src="assets/js/recommend.js"></script>
 </body>
 </html>

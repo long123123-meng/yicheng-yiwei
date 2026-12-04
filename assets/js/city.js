@@ -47,6 +47,24 @@
     return 'https://api.map.baidu.com/direction?' + p.toString();
   }
 
+  /* 还没收录店铺的城市/菜品：用菜名直接在地图里找店，不需要 API Key */
+  function amapKeywordUrl(keyword, c) {
+    return 'https://uri.amap.com/search?keyword=' + encodeURIComponent(keyword) +
+      '&city=' + encodeURIComponent(c.name) + '&view=map&src=yicheng-yiwei&callnative=1';
+  }
+
+  function baiduKeywordUrl(keyword, c) {
+    const p = new URLSearchParams({
+      origin: c.name,
+      destination: keyword,
+      mode: 'driving',
+      region: c.name,
+      output: 'html',
+      src: 'webapp.yicheng-yiwei.site'
+    });
+    return 'https://api.map.baidu.com/direction?' + p.toString();
+  }
+
   const root     = $('#cityRoot');
   const shopRoot = $('#shopRoot');
   const crumb    = $('#crumb');
@@ -128,7 +146,7 @@
 
           <div class="city-actions">
             <a class="btn btn-primary" href="#dishes">看必吃清单</a>
-            <a class="btn btn-ghost" href="${withShare('shops.html?id=' + c.id)}">去哪吃 · 名店路线</a>
+            <a class="btn btn-ghost" href="${withShare('shops.html?id=' + c.id)}">${SHOPS.some(s => s.cityId === c.id) ? '去哪吃 · 名店路线' : '去哪吃 · 地图找店'}</a>
           </div>
         </div>
 
@@ -195,7 +213,7 @@
     const shopHref = withShare('shops.html?id=' + c.id + '&dish=' + encodeURIComponent(d.name));
     return `
       <article class="dish-card reveal${isTarget}" style="transition-delay:${i * 70}ms" data-dish="${d.name}">
-        <a class="dish-media dish-media-link" href="${shopHref}" aria-label="查看${d.name}的 ${shops.length} 家名店">
+        <a class="dish-media dish-media-link" href="${shopHref}" aria-label="${shops.length ? '查看' + d.name + '的 ' + shops.length + ' 家名店' : '用地图找' + d.name + '的店'}">
           ${media({
             img: d.img,
             alt: `${c.name}${d.name}`,
@@ -218,7 +236,12 @@
             <span>去哪吃</span>
             <em>${shops.length} 家名店 · 地址与路线</em>
             <i aria-hidden="true">→</i>
-          </a>` : ''}
+          </a>` : `
+          <a class="dish-shop-cta is-maps" href="${shopHref}">
+            <span>去哪吃</span>
+            <em>店铺待收录 · 地图按菜名找店</em>
+            <i aria-hidden="true">→</i>
+          </a>`}
           <div class="vote" data-vote-dish="${d.name}">
             <div class="vote-summary">
               <span class="vote-rate" data-role="rate">暂无评价</span>
@@ -306,12 +329,95 @@
         </div>`;
   }
 
+  /* 第 3 页的兜底：这座城市（或这道菜）还没收录到能核实的店，就给出地图入口 */
+  function renderShopEmpty(c, dish, hasOthers) {
+    const list = dish ? [dish] : c.dishes;
+    const title = dish ? `${dish.name}去哪吃` : `${c.name}去哪吃`;
+    const rows = list.map(d => `
+      <li class="se-row">
+        <div class="se-main">
+          <div class="se-head">
+            <b>${esc(d.name)}</b>
+            <span class="se-meta">¥${d.price}/${esc(d.unit)} · ${esc(d.kind || '招牌')}</span>
+          </div>
+          <p class="se-note">${esc(d.note)}</p>
+          ${pitfallsBlock(d)}
+        </div>
+        <div class="se-actions">
+          <a class="btn btn-ghost shop-link amap" href="${amapKeywordUrl(d.name + ' ' + c.name, c)}"
+             target="_blank" rel="noopener">高德找店</a>
+          <a class="btn btn-ghost shop-link baidu" href="${baiduKeywordUrl(d.name, c)}"
+             target="_blank" rel="noopener">百度路线</a>
+        </div>
+      </li>`).join('');
+
+    const lead = dish
+      ? `这道菜在${c.name}的店，我们还没收到能核实门牌号的那一批。先用地图按菜名搜，出来的结果一样能直接导航过去。`
+      : `本站只写能查到门牌号的店，${c.name}这批还没整理完。下面每道菜都留了地图入口，按菜名搜，比在点评里翻半天更快。`;
+
+    shopRoot.innerHTML = `
+      <section class="city-hero shop-hero">
+        <div class="city-intro">
+          <p class="eyebrow"><span class="dot"></span>WHERE TO EAT · ${esc(c.en)}</p>
+          <h1>${esc(title)}</h1>
+          <p class="city-tagline">${lead}</p>
+          <div class="shop-hero-meta">
+            <span><b>${list.length}</b> 道菜</span><i>·</i>
+            <span>地图直连</span><i>·</i>
+            <span>不用注册</span>
+          </div>
+          <div class="city-actions">
+            <a class="btn btn-primary" href="${withShare('city.html?id=' + c.id + (dish ? '&dish=' + encodeURIComponent(dish.name) : ''))}${dish ? '#dishes' : ''}">返回必吃清单</a>
+            ${hasOthers ? `<a class="btn btn-ghost" href="${withShare('shops.html?id=' + c.id)}">看已收录的菜</a>`
+                        : `<a class="btn btn-ghost" href="${withShare('index.html#destinations')}">全部城市</a>`}
+          </div>
+        </div>
+        <figure class="city-cover shop-cover">
+          ${media({
+            img: dish ? dish.img : c.cover,
+            alt: dish ? `${c.name}${dish.name}` : `${c.name}城市风景`,
+            char: dish ? dish.name.slice(0, 1) : c.char,
+            c1: c.c1,
+            c2: c.c2,
+            className: 'is-cover'
+          })}
+          <figcaption>${esc(c.name)} · ${esc(dish ? dish.name : c.badge)}</figcaption>
+        </figure>
+      </section>
+
+      <section class="shop-empty reveal">
+        <div class="shop-empty-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>STILL COLLECTING</p>
+            <h2>${dish ? '这道菜先按地图找' : '这座城的店，还在整理'}</h2>
+            <p>店名和地址必须核过门牌才写，宁可空着也不编。地图入口已经按「菜名 + 城市」填好，点开就是搜索结果。</p>
+          </div>
+          <span class="shop-empty-badge">高德 / 百度 直达</span>
+        </div>
+        <ul class="shop-empty-list">${rows}</ul>
+      </section>
+
+      <p class="shop-disclaimer shop-page-disclaimer">地图入口按本页菜名生成，搜索结果由地图平台提供，不代表本站推荐某一家。避坑档案是编辑的吃法经验，针对的是这道菜与这座城的通行做法，不是对某家店的好评或差评。</p>`;
+
+    enhanceBaiduLinks();
+  }
+
   /* 第 3 页：点某道菜后，直接看这道菜的名店与路线 */
   function renderShopPage(c) {
     const allGroups = c.dishes
       .map(d => ({ dish: d, shops: shopsFor(c, d.name) }))
       .filter(g => g.shops.length);
     const focus = targetDish ? allGroups.find(g => g.dish.name === targetDish) : null;
+
+    /* 没有店铺数据时走地图兜底页，避免出现空白页 */
+    if (!allGroups.length) {
+      renderShopEmpty(c, targetDish ? c.dishes.find(d => d.name === targetDish) : null, false);
+      return;
+    }
+    if (targetDish && !focus) {
+      renderShopEmpty(c, c.dishes.find(d => d.name === targetDish), true);
+      return;
+    }
     const groups = focus ? [focus] : allGroups;
     const total = allGroups.reduce((n, g) => n + g.shops.length, 0);
     const heroDish = focus ? focus.dish : null;

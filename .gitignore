@@ -1,5 +1,13 @@
 # 图片生成中间产物（未压缩原图，页面未引用）
 assets/img/_gen/
+assets/img/_gen_new/
+assets/img/_old_cities/
+assets/img/_bad_dishes_bing/
+assets/img/_bad_dishes_2/
+assets/img/_gen_fix/
+assets/img/_gen_fix2/
+assets/img/_gen_fix3/
+assets/img/_test/
 
 # 本地调试截图与临时文件
 /*.png
