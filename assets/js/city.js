@@ -452,9 +452,7 @@
           <span class="shop-empty-badge">高德 / 百度 直达</span>
         </div>
         <ul class="shop-empty-list">${rows}</ul>
-      </section>
-
-      <p class="shop-disclaimer shop-page-disclaimer">地图入口按本页菜名生成，搜索结果由地图平台提供，不代表本站推荐某一家。避坑档案是编辑的吃法经验，针对的是这道菜与这座城的通行做法，不是对某家店的好评或差评。</p>`;
+      </section>`;
 
     enhanceBaiduLinks();
   }
@@ -544,9 +542,7 @@
         <div class="shop-jump-list">${chips}</div>
       </nav>
 
-      <div class="shop-groups">${sections}</div>
-
-      <p class="shop-disclaimer shop-page-disclaimer">避坑档案是编辑的吃法经验，针对的是这道菜与这座城的通行做法，不是对某家店的好评或差评，也不接任何商家推广。点击店名可在高德查看位置；百度路线在已授权定位时会从当前位置出发，否则从城市中心规划。店名与地址整理自公开资料，可能迁址或停业，出发前请核实；配图为城市门店示意图，非店铺实景。</p>`;
+      <div class="shop-groups">${sections}</div>`;
 
     enhanceBaiduLinks();
   }

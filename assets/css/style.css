@@ -2002,12 +2002,6 @@ button {
 .shop-link.baidu { color: #2B7BCC; border-color: rgba(43, 123, 204, .38); }
 .shop-link.source { color: var(--ink-mute); }
 .shop-link:disabled { opacity: .5; cursor: wait; }
-.shop-disclaimer {
-  margin: 10px 2px 2px;
-  font-size: 10.5px;
-  line-height: 1.7;
-  color: var(--ink-mute);
-}
 
 /* ---- 去哪吃：详情页入口与独立页 ---- */
 .shop-callout {
