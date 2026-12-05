@@ -4,6 +4,7 @@
 
 - **在线访问**：<https://long123123-meng.github.io/yicheng-yiwei/>
 - **仓库地址**：<https://github.com/long123123-meng/yicheng-yiwei>
+- **运行说明（提交文档）**：[`提交材料/一城一味-运行说明.docx`](提交材料/一城一味-运行说明.docx)
 - **部署方式**：GitHub Pages，`main` 分支根目录直接发布，无构建步骤
 
 ---

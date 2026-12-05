@@ -26,3 +26,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# 文档流水线中间产物（不参与仓库发布）
+/output/
