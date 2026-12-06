@@ -12,10 +12,11 @@
    ========================================================================== */
 window.APP_CONFIG = {
   /* 例：https://abcdefghijkl.supabase.co（Project Settings → API → Project URL） */
-  supabaseUrl: '',
+  supabaseUrl: 'https://kanuqlruuymdcdugrqiz.supabase.co',
 
-  /* 例：eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....（Project Settings → API → anon public） */
-  supabaseAnonKey: '',
+  /* 例：eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....（Project Settings → API → anon public）
+     也可以是新版 sb_publishable_... 开头的 publishable key，两种都支持 */
+  supabaseAnonKey: 'sb_publishable_KmVK3vgQq4wtK1frAXSUUw_x10r8QqM',
 
   /* 表名，与 tools/supabase_schema.sql 保持一致；改名的话两边都要改 */
   voteTable: 'dish_votes',

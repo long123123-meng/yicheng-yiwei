@@ -62,14 +62,18 @@
     return ready;
   }
 
+  /* 认证头：旧版 anon JWT 两个头都发；新版 sb_publishable 只走 apikey 头 */
+  function authHeaders() {
+    var h = { apikey: SB_KEY };
+    if (/^eyJ/.test(SB_KEY)) h.Authorization = 'Bearer ' + SB_KEY;
+    return h;
+  }
+
   /* Supabase 的 REST 接口（PostgREST）：表名后面直接接查询串，无需 SDK */
   function rest(path, opts) {
     opts = opts || {};
-    var headers = {
-      apikey: SB_KEY,
-      Authorization: 'Bearer ' + SB_KEY,
-      'Content-Type': 'application/json'
-    };
+    var headers = authHeaders();
+    headers['Content-Type'] = 'application/json';
     if (opts.prefer) headers.Prefer = opts.prefer;
 
     return fetch(SB_URL + '/rest/v1/' + path, {

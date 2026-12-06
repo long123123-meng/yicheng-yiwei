@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>互动服务配置自检 · 一城一味</title>
+<style>
+  :root {
+    --paper: #FBF6EE; --paper-2: #F4ECE0; --ink: #1B1512; --ink-soft: #5E534B;
+    --ink-mute: #8C8078; --red: #BF3B2B; --gold: #C08A3E;
+    --line: rgba(27,21,18,.11); --ok: #2F7A52; --warn: #B8791F; --bad: #B02A1B;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px;
+    background: var(--paper); color: var(--ink);
+    font: 15px/1.75 var(--font-sans);
+  }
+  .wrap { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .02em; }
+  .sub { color: var(--ink-mute); font-size: 13px; margin: 0 0 28px; }
+  .card {
+    background: #fff; border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 2px 10px rgba(27,21,18,.04);
+  }
+  label { display: block; font-size: 13px; color: var(--ink-soft); margin: 14px 0 6px; font-weight: 600; }
+  input {
+    width: 100%; padding: 10px 12px; font: 14px var(--mono); color: var(--ink);
+    background: var(--paper-2); border: 1px solid var(--line); border-radius: 9px;
+  }
+  input:focus { outline: 2px solid rgba(191,59,43,.25); border-color: var(--red); }
+  .row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  button {
+    padding: 11px 22px; border: 0; border-radius: 10px; cursor: pointer;
+    font: 600 14px var(--font-sans); background: var(--red); color: #fff;
+  }
+  button.ghost { background: transparent; color: var(--ink-soft); border: 1px solid var(--line); }
+  button:disabled { opacity: .55; cursor: default; }
+  .hint { font-size: 12.5px; color: var(--ink-mute); margin-top: 10px; }
+  code { font-family: var(--mono); font-size: .92em; background: var(--paper-2); padding: 1px 5px; border-radius: 4px; }
+
+  .step {
+    display: flex; gap: 12px; padding: 13px 0; border-bottom: 1px dashed var(--line);
+  }
+  .step:last-child { border-bottom: 0; }
+  .dot {
+    flex: 0 0 22px; height: 22px; border-radius: 50%; margin-top: 3px;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    background: var(--paper-2); color: var(--ink-mute);
+  }
+  .dot.ok { background: rgba(47,122,82,.12); color: var(--ok); }
+  .dot.bad { background: rgba(176,42,27,.12); color: var(--bad); }
+  .dot.warn { background: rgba(184,121,31,.14); color: var(--warn); }
+  .dot.run { background: rgba(191,59,43,.12); color: var(--red); }
+  .step-body { flex: 1; min-width: 0; }
+  .step-title { font-weight: 600; font-size: 14px; }
+  .step-msg { font-size: 13px; color: var(--ink-soft); word-break: break-all; margin-top: 2px; }
+  .step-msg.err { color: var(--bad); font-family: var(--mono); font-size: 12px; }
+  .verdict {
+    border-radius: 12px; padding: 16px 18px; margin-top: 18px; font-size: 14px;
+    background: var(--paper-2); border-left: 4px solid var(--ink-mute);
+  }
+  .verdict.ok { background: rgba(47,122,82,.08); border-left-color: var(--ok); }
+  .verdict.bad { background: rgba(176,42,27,.07); border-left-color: var(--bad); }
+  .verdict strong { display: block; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--ink-mute); font-weight: 600; font-size: 12px; }
+  td.k { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>互动服务配置自检</h1>
+  <p class="sub">给「菜品评分」与「游客投稿」用的云端存储做一次体检。四项全绿，页面上就能投票了。</p>
+
+  <div class="card">
+    <label for="url">Project URL</label>
+    <input id="url" type="text" placeholder="https://abcdefghijkl.supabase.co" autocomplete="off" spellcheck="false">
+    <label for="key">anon public key</label>
+    <input id="key" type="text" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." autocomplete="off" spellcheck="false">
+    <p class="hint">留空也能填——若已写进 <code>assets/js/config.js</code>，这里会自动带出来。测通了就把同样的两个值粘到 config.js 里保存。</p>
+    <div class="row">
+      <button id="run">开始检查</button>
+      <button id="fill" class="ghost">从 config.js 读取</button>
+    </div>
+  </div>
+
+  <div class="card" id="report">
+    <div id="steps"></div>
+    <div id="verdict" class="verdict hidden"></div>
+  </div>
+
+  <div class="card">
+    <strong style="font-size:14px">找不到入口？直接点（会跳到当前项目）</strong>
+    <table>
+      <tr><td class="k"><a href="https://supabase.com/dashboard/projects" target="_blank" rel="noopener">项目列表</a></td><td>新建项目在这里，名字随便起，区域选 Singapore 或 Tokyo</td></tr>
+      <tr><td class="k"><a href="https://supabase.com/dashboard/project/_/sql/new" target="_blank" rel="noopener">SQL Editor</a></td><td>建表脚本粘这里，点 Run</td></tr>
+      <tr><td class="k"><a href="https://supabase.com/dashboard/project/_/settings/api-keys" target="_blank" rel="noopener">Settings · API Keys</a></td><td>新版密钥页，拿 publishable / anon</td></tr>
+      <tr><td class="k"><a href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener">Settings · API</a></td><td>旧版密钥页，页面上有 Project URL</td></tr>
+    </table>
+    <p class="hint">两种密钥都能用：<code>eyJhbGci...</code> 是旧版 anon JWT；<code>sb_publishable_...</code> 是新一代 publishable，本页与站点都已兼容。别复制成 <code>sb_secret_...</code> 或 <code>service_role</code>，那是管理员钥匙。</p>
+  </div>
+
+  <div class="card">
+    <strong style="font-size:14px">报错对照</strong>
+    <table>
+      <tr><th>提示</th><th>含义</th><th>怎么改</th></tr>
+      <tr><td class="k">Failed to fetch</td><td>域名不通、拼错，或被网络拦截</td><td>检查 URL 是否 <code>https://xxx.supabase.co</code>，换网络再试</td></tr>
+      <tr><td class="k">401 Invalid API key</td><td>anon key 贴错或已轮换</td><td>回 Project Settings → API 重新复制 anon public</td></tr>
+      <tr><td class="k">PGRST205 / 42P01</td><td>表不存在</td><td>没执行 <code>tools/supabase_schema.sql</code>，去 SQL Editor 跑一遍</td></tr>
+      <tr><td class="k">403 / 42501</td><td>权限被拒</td><td>RLS 策略或 grant 没生效，重跑 SQL 脚本末尾的授权段</td></tr>
+      <tr><td class="k">404 Not Found</td><td>项目已暂停或 URL 少了路径</td><td>免费项目闲置会暂停，去后台点 Restore</td></tr>
+    </table>
+  </div>
+</div>
+
+<script src="../assets/js/config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var CFG = window.APP_CONFIG || {};
+  var $ = function (id) { return document.getElementById(id); };
+  var urlEl = $('url'), keyEl = $('key'), stepsEl = $('steps'), verdictEl = $('verdict');
+
+  function prefill() {
+    var u = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
+    if (u && !urlEl.value) urlEl.value = u;
+    if (CFG.supabaseAnonKey && !keyEl.value) keyEl.value = CFG.supabaseAnonKey;
+  }
+  prefill();
+  $('fill').addEventListener('click', function () { urlEl.value = ''; keyEl.value = ''; prefill(); });
+
+  var T_VOTES = CFG.voteTable || 'dish_votes';
+  var V_STATS = CFG.voteView || 'dish_vote_stats';
+  var PROBE_CITY = '__selftest__';
+
+  /* ---------------- 步骤渲染 ---------------- */
+  function addStep(title) {
+    var row = document.createElement('div');
+    row.className = 'step';
+    row.innerHTML = '<div class="dot run">···</div><div class="step-body">' +
+      '<div class="step-title">' + title + '</div><div class="step-msg">等待中</div></div>';
+    stepsEl.appendChild(row);
+    return row;
+  }
+  function setStep(row, state, msg) {
+    var map = { ok: '✓', bad: '×', warn: '!', run: '···' };
+    row.querySelector('.dot').className = 'dot ' + state;
+    row.querySelector('.dot').textContent = map[state] || '···';
+    var m = row.querySelector('.step-msg');
+    m.textContent = msg || '';
+    m.className = 'step-msg' + (state === 'bad' ? ' err' : '');
+  }
+
+  function base() {
+    /* 容忍常见粘贴错误：结尾斜杠、误把 /rest/v1 一起复制进来 */
+    return urlEl.value.trim()
+      .replace(/\/+$/, '')
+      .replace(/\/rest\/v1$/, '')
+      .replace(/\/rest$/, '');
+  }
+
+  async function call(path, opt) {
+    opt = opt || {};
+    var headers = {};
+    if (!opt.noKey) {
+      var k = keyEl.value.trim();
+      headers.apikey = k;
+      /* 旧版 anon 是 JWT，两个头都发；新版 sb_publishable 只走 apikey */
+      if (/^eyJ/.test(k)) headers.Authorization = 'Bearer ' + k;
+    }
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    if (opt.prefer) headers.Prefer = opt.prefer;
+
+    var res = await fetch(base() + path, {
+      method: opt.method || 'GET',
+      headers: headers,
+      body: opt.body ? JSON.stringify(opt.body) : undefined
+    });
+    var text = await res.text();
+    var json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (e) { /* 非 JSON */ }
+    return { ok: res.ok, status: res.status, json: json, text: text };
+  }
+
+  function describe(r) {
+    if (r.json && (r.json.message || r.json.hint)) {
+      return [r.json.code, r.json.message, r.json.hint].filter(Boolean).join(' · ');
+    }
+    return r.status + ' ' + (r.text || '').slice(0, 120);
+  }
+
+  function errText(e) {
+    if (e && (e.name === 'TypeError' || /fetch/i.test(e.message || ''))) {
+      return '网络层失败（域名不通、拼写错误，或该域名被网络环境拦截）';
+    }
+    return (e && e.message) || String(e);
+  }
+
+  /* ---------------- 主流程 ---------------- */
+  async function run() {
+    stepsEl.innerHTML = '';
+    verdictEl.className = 'verdict hidden';
+    verdictEl.textContent = '';
+
+    if (!base() || !keyEl.value.trim()) {
+      var r0 = addStep('检查输入');
+      setStep(r0, 'bad', 'URL 与 anon key 都要填');
+      return;
+    }
+    if (!/^https:\/\/[^\s/]+/.test(base())) {
+      var r0b = addStep('检查输入');
+      setStep(r0b, 'bad', 'URL 必须以 https:// 开头，且不要带结尾斜杠');
+      return;
+    }
+
+    $('run').disabled = true;
+    var fails = [];
+
+    /* 1. 域名与网络 */
+    var s1 = addStep('① 域名可达（不走密钥的健康检查）');
+    try {
+      var h = await call('/auth/v1/health', { noKey: true });
+      if (h.status < 500) setStep(s1, 'ok', '已连上，HTTP ' + h.status);
+      else { setStep(s1, 'bad', describe(h)); fails.push('网络'); }
+    } catch (e) {
+      setStep(s1, 'bad', errText(e));
+      fails.push('网络');
+      finish(fails, '根域名就不可达，后面三项无法继续。先解决 URL 与网络，再点一次。');
+      $('run').disabled = false;
+      return;
+    }
+
+    /* 2. 密钥有效性 + 评分表可读 */
+    var s2 = addStep('② 密钥有效性（读 ' + T_VOTES + '）');
+    try {
+      var t = await call('/rest/v1/' + T_VOTES + '?select=id&limit=1');
+      if (t.ok) setStep(s2, 'ok', '可以读表，密钥有效');
+      else if (t.status === 401) { setStep(s2, 'bad', describe(t)); fails.push('密钥'); }
+      else if (t.status === 404) { setStep(s2, 'bad', describe(t) + '（表不存在，说明建表脚本没跑）'); fails.push('建表'); }
+      else { setStep(s2, 'bad', describe(t)); fails.push('权限'); }
+    } catch (e) { setStep(s2, 'bad', errText(e)); fails.push('网络'); }
+
+    /* 3. 统计视图可读 */
+    var s3 = addStep('③ 统计视图可读（' + V_STATS + '）');
+    try {
+      var v = await call('/rest/v1/' + V_STATS + '?select=dish_name,total,avg_score&limit=1');
+      if (v.ok) setStep(s3, 'ok', Array.isArray(v.json) ? '视图正常，当前 ' + v.json.length + ' 行可读' : '视图正常');
+      else if (v.status === 404) { setStep(s3, 'bad', describe(v) + '（视图不存在，重跑 SQL 脚本第 2 段）'); fails.push('视图'); }
+      else { setStep(s3, 'bad', describe(v)); fails.push('视图'); }
+    } catch (e) { setStep(s3, 'bad', errText(e)); fails.push('网络'); }
+
+    /* 4. 写入权限：投一张测试票 */
+    var s4 = addStep('④ 写入权限（往测试城市投一票）');
+    try {
+      var w = await call('/rest/v1/' + T_VOTES + '?on_conflict=city_id,dish_name,voter_key', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: {
+          city_id: PROBE_CITY,
+          dish_name: '自检探针',
+          voter_key: 'probe_' + Date.now(),
+          vote: 3
+        }
+      });
+      if (w.ok || w.status === 201 || w.status === 204) {
+        setStep(s4, 'ok', '写入成功，投票功能可用（测试行挂在 ' + PROBE_CITY + '，不会出现在任何城市页）');
+      } else if (w.status === 403) {
+        setStep(s4, 'bad', describe(w) + '（RLS 策略未放行写入，重跑 SQL 脚本第 4 段）');
+        fails.push('写入');
+      } else {
+        setStep(s4, 'bad', describe(w));
+        fails.push('写入');
+      }
+    } catch (e) { setStep(s4, 'bad', errText(e)); fails.push('网络'); }
+
+    /* 5. 投稿表 */
+    var s5 = addStep('⑤ 投稿表可读（' + (CFG.pickTable || 'visitor_picks') + '）');
+    try {
+      var p = await call('/rest/v1/' + (CFG.pickTable || 'visitor_picks') + '?select=id&limit=1');
+      if (p.ok) setStep(s5, 'ok', '可以读');
+      else setStep(s5, 'warn', describe(p) + '（不影响评分，只影响游客投稿）');
+    } catch (e) { setStep(s5, 'bad', errText(e)); }
+
+    finish(fails, null);
+    $('run').disabled = false;
+  }
+
+  function finish(fails, override) {
+    verdictEl.className = 'verdict ' + (fails.length ? 'bad' : 'ok');
+    var html;
+    if (override) {
+      html = '<strong>先处理第一步</strong>' + override;
+    } else if (!fails.length) {
+      html = '<strong>全部通过，可以用了</strong>' +
+        '把上面那两个值填进 <code>assets/js/config.js</code> 的 supabaseUrl 与 supabaseAnonKey，' +
+        '保存后刷新 <a href="../index.html">首页</a>，菜品下方的四级评分按钮就会活过来。';
+    } else {
+      var tips = {
+        '网络': 'URL 拼错或被网络拦截：确认形如 https://abcdefgh.supabase.co，必要时换网络。',
+        '密钥': 'anon key 不对：回 Project Settings → API 重新复制 anon public（注意别复制成 service_role）。',
+        '建表': '表不存在：进 SQL Editor，把 tools/supabase_schema.sql 全文粘贴执行。',
+        '权限': '读不到表：确认 SQL 脚本末尾的 grant 段执行成功，必要时点一次 Reload schema cache。',
+        '视图': '视图缺失：SQL 脚本第 2 段（create or replace view）没成功。',
+        '写入': '写不进去：RLS 策略缺失，重跑脚本第 4 段的三条 policy。'
+      };
+      html = '<strong>还有 ' + fails.length + ' 项没通过：' + fails.join('、') + '</strong>' +
+        fails.map(function (f) { return '· ' + (tips[f] || ''); }).join('<br>');
+    }
+    verdictEl.innerHTML = html;
+    verdictEl.classList.remove('hidden');
+  }
+
+  $('run').addEventListener('click', run);
+})();
+</script>
+</body>
+</html>

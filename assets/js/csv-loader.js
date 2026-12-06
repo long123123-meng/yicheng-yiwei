@@ -214,12 +214,39 @@
   let bannerTimer = 0;
   function notify(text, tone) {
     const el = ensureBanner();
-    el.textContent = text;
-    el.style.background = tone === 'error' ? 'rgba(160,38,28,.92)' : 'rgba(28,26,24,.9)';
+    el.textContent = text;    el.style.background = tone === 'error' ? 'rgba(160,38,28,.92)' : 'rgba(28,26,24,.9)';
     el.style.color = '#fff';
     el.style.display = 'block';
     clearTimeout(bannerTimer);
     if (tone !== 'error') bannerTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+  }
+
+  /* ------------------------------------------------------------------
+     file:// 打开时的整页说明
+     浏览器不允许本地文件读取其它本地文件，CSV 取不到，页面必然是空的。
+     与其让访问者面对空白，不如直接说清原因和解决办法。
+  ------------------------------------------------------------------ */
+  function showFileNotice() {
+    if (document.getElementById('fileNotice')) return;
+    const box = document.createElement('div');
+    box.id = 'fileNotice';
+    box.setAttribute('role', 'alertdialog');
+    box.setAttribute('aria-label', '需要用本地服务器打开');
+    box.innerHTML =
+      '<div class="file-notice-card">' +
+        '<p class="file-notice-eyebrow">数据没有丢失</p>' +
+        '<h2>请用本地服务器打开这个页面</h2>' +
+        '<p>「一城一味」的城市、菜品与门店都存放在 CSV 文件里，由页面实时读取渲染。' +
+          '浏览器出于安全限制，不允许 <code>file://</code> 页面读取本地文件，' +
+          '所以双击 HTML 只能看到空页面。</p>' +
+        '<p class="file-notice-label">在项目根目录执行：</p>' +
+        '<pre><code>python -m http.server 8000</code></pre>' +
+        '<p class="file-notice-label">然后用浏览器访问：</p>' +
+        '<p class="file-notice-url">http://localhost:8000</p>' +
+        '<p class="file-notice-alt">不想起服务，也可以直接看在线版：' +
+          '<a href="https://long123123-meng.github.io/yicheng-yiwei/">long123123-meng.github.io/yicheng-yiwei</a></p>' +
+      '</div>';
+    document.body.appendChild(box);
   }
 
   /* ------------------------------------------------------------------
@@ -264,7 +291,7 @@
   ------------------------------------------------------------------ */
   async function boot() {
     if (location.protocol === 'file:') {
-      notify('这个版本需要从 http 打开（CSV 无法在 file:// 下读取）', 'error');
+      showFileNotice();
       throw new Error('file:// 不支持加载 CSV');
     }
     const { raw, texts } = await fetchAll();

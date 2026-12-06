@@ -2410,3 +2410,114 @@ summary:focus-visible,
 @media (max-width: 620px) {
   .to-top { right: 14px; bottom: 14px; width: 40px; height: 40px; }
 }
+
+/* ==========================================================================
+   file:// 打开时的整页说明（由 csv-loader.js 注入）
+   用途：浏览器禁止本地文件读 CSV，双击 HTML 会得到空页面。
+        这里用一页说明代替空白，讲清原因与两步解决办法。
+   ========================================================================== */
+#fileNotice {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(251, 246, 238, .975);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.file-notice-card {
+  width: 100%;
+  max-width: 600px;
+  padding: 34px 38px 30px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-m);
+}
+
+.file-notice-eyebrow {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.file-notice-card h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.file-notice-card p {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+}
+
+.file-notice-card code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 13px;
+  color: var(--red-deep);
+}
+
+.file-notice-label {
+  margin-bottom: 6px !important;
+  font-size: 13px !important;
+  color: var(--ink-mute) !important;
+}
+
+.file-notice-card pre {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: var(--paper-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-s);
+  overflow-x: auto;
+}
+
+.file-notice-card pre code {
+  padding: 0;
+  background: none;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.file-notice-url {
+  display: inline-block;
+  margin: 0 0 18px !important;
+  padding: 6px 14px;
+  background: rgba(47, 122, 82, .1);
+  border-radius: 999px;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-size: 14px !important;
+  color: #2F7A52 !important;
+}
+
+.file-notice-alt {
+  margin: 0 !important;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+  font-size: 13px !important;
+  color: var(--ink-mute) !important;
+}
+
+.file-notice-alt a {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .file-notice-card { padding: 26px 22px 22px; }
+  .file-notice-card h2 { font-size: 20px; }
+}

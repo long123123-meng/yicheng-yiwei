@@ -596,6 +596,8 @@
 
     if (R && typeof R.init === 'function') R.init();
     if (!R || !R.isReady()) {
+      console.info('[一城一味] 评分服务未配置：在 assets/js/config.js 填入 supabaseUrl 与 supabaseAnonKey 即可启用。'
+        + '可先用 tools/cloud-check.html 自检连通性与权限。');
       boxes.forEach(b => {
         b.classList.add('is-offline');
         const s = b.querySelector('[data-role="count"]');
@@ -638,7 +640,8 @@
       .then(([stats, mine]) => {
         boxes.forEach(b => fmt(b, stats[b.dataset.voteDish] || {}, mine[b.dataset.voteDish]));
       })
-      .catch(() => {
+      .catch((err) => {
+        console.warn('[一城一味] 评分加载失败：', (err && err.message) || err);
         boxes.forEach(b => {
           b.classList.add('is-offline');
           const s = b.querySelector('[data-role="count"]');

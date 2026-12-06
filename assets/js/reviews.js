@@ -37,14 +37,24 @@
   }
 
   /* ------------------------------------------------------------------
+     认证头：兼容两代密钥
+     - 旧版 anon key 是 JWT（eyJ…），apikey 与 Authorization 两个头都发
+     - 新版 publishable key（sb_publishable_…）不是 JWT，只走 apikey 头，
+       否则网关会把它当 JWT 解析失败，返回 401 Invalid JWT
+  ------------------------------------------------------------------ */
+  function authHeaders(key) {
+    const h = { apikey: key };
+    if (/^eyJ/.test(key)) h.Authorization = 'Bearer ' + key;
+    return h;
+  }
+
+  /* ------------------------------------------------------------------
      REST 请求：PostgREST 的路径就是「表名 + 查询串」
   ------------------------------------------------------------------ */
   async function rest(path, { method = 'GET', body = null, prefer = '' } = {}) {
-    const headers = {
-      apikey: KEY,
-      Authorization: 'Bearer ' + KEY,
+    const headers = Object.assign({
       'Content-Type': 'application/json',
-    };
+    }, authHeaders(KEY));
     if (prefer) headers.Prefer = prefer;
 
     const res = await fetch(BASE + '/rest/v1/' + path, {
