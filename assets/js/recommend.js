@@ -7,9 +7,10 @@
 (function () {
   'use strict';
 
-  var ENDPOINT = 'https://yicheng-yiwei.app.workbuddy.host';
-  var PUBLISHABLE_KEY = 'wbpk_PH3T4DiQWfoqP3J9raqK3n_QEISn70pV6O4sBW1ViVI0Q6aSFACiHLh';
-  var OAUTH_RELAY = 'https://www.workbuddy.cn/v2/as/genie-baas/oauth';
+  var CFG = window.APP_CONFIG || {};
+  var SB_URL = String(CFG.supabaseUrl || '').replace(/\/+$/, '');
+  var SB_KEY = CFG.supabaseAnonKey || '';
+  var PICK_TABLE = CFG.pickTable || 'visitor_picks';
 
   var MAX_PHOTO_CHARS = 560000;
   var MAX_PER_DAY = 3;
@@ -37,7 +38,6 @@
     total: document.getElementById('recTotal')
   };
 
-  var cloud = null;
   var ready = false;
   var busy = false;
   var photoData = null;
@@ -58,19 +58,38 @@
   })();
 
   function initCloud() {
-    if (!window.WorkBuddyCloud || !window.WorkBuddyCloud.createWorkBuddyCloud) return false;
-    try {
-      cloud = window.WorkBuddyCloud.createWorkBuddyCloud({
-        endpoint: ENDPOINT,
-        oauthRelayBaseUrl: OAUTH_RELAY,
-        publishableKey: PUBLISHABLE_KEY
-      });
-      ready = !!(cloud && cloud.database);
-      return ready;
-    } catch (e) {
-      ready = false;
-      return false;
-    }
+    ready = !!(SB_URL && SB_KEY);
+    return ready;
+  }
+
+  /* Supabase 的 REST 接口（PostgREST）：表名后面直接接查询串，无需 SDK */
+  function rest(path, opts) {
+    opts = opts || {};
+    var headers = {
+      apikey: SB_KEY,
+      Authorization: 'Bearer ' + SB_KEY,
+      'Content-Type': 'application/json'
+    };
+    if (opts.prefer) headers.Prefer = opts.prefer;
+
+    return fetch(SB_URL + '/rest/v1/' + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          var msg = res.status + ' ' + res.statusText;
+          try {
+            var j = JSON.parse(t);
+            /* 把 PostgreSQL 错误码带上，friendlyError 才能给出人话 */
+            msg = (j.code ? j.code + ' ' : '') + (j.message || j.hint || msg);
+          } catch (e) { /* 非 JSON 错误体 */ }
+          throw new Error(msg);
+        });
+      }
+      return (opts.method === 'POST') ? true : res.json();
+    });
   }
 
   function setStatus(text, kind) {
@@ -277,14 +296,10 @@
   async function loadList() {
     if (!ready) return;
     try {
-      var result = await cloud.database
-        .from('city_recommendations')
-        .select('id, city_name, region, dish, reason, contributor, photo_data, created_at')
-        .order('created_at', { ascending: false })
-        .limit(12);
-      if (result.error) throw result.error;
-
-      var rows = result.data || [];
+      var rows = await rest(PICK_TABLE +
+        '?select=id,city_name,region,dish,reason,contributor,photo_data,created_at' +
+        '&status=eq.published&order=created_at.desc&limit=12');
+      rows = rows || [];
       els.list.replaceChildren();
       rows.forEach(function (row) { els.list.appendChild(makeCard(row)); });
       els.empty.hidden = rows.length > 0;
@@ -331,16 +346,20 @@
     setBusy(true);
     setStatus('正在提交推荐…', 'info');
     try {
-      var result = await cloud.database.from('city_recommendations').insert({
-        submitter_key: DEVICE_KEY,
-        city_name: trim(els.city),
-        region: trim(els.region),
-        dish: trim(els.dish),
-        reason: trim(els.reason),
-        contributor: trim(els.contributor) || null,
-        photo_data: photoData
+      await rest(PICK_TABLE, {
+        method: 'POST',
+        prefer: 'return=minimal',
+        body: {
+          submitter_key: DEVICE_KEY,
+          city_name: trim(els.city),
+          region: trim(els.region),
+          dish: trim(els.dish),
+          reason: trim(els.reason),
+          contributor: trim(els.contributor) || null,
+          photo_data: photoData,
+          status: 'published'
+        }
       });
-      if (result.error) throw result.error;
 
       recordSubmit();
       form.reset();

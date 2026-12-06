@@ -323,12 +323,15 @@
     });
   }
 
+  /* 事件委托：筛选按钮会随数据刷新整批重建，绑在容器上才不会失效 */
   function bindFilters() {
-    $$('.filter').forEach(btn => {
-      btn.addEventListener('click', () => {
-        setRegion(btn.dataset.filter);
-        applyFilters();
-      });
+    const bar = $('#filterBar');
+    if (!bar) return;
+    bar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter');
+      if (!btn || !bar.contains(btn)) return;
+      setRegion(btn.dataset.filter);
+      applyFilters();
     });
   }
 
@@ -485,30 +488,51 @@
 
   /* ------------------------------------------------------------------
      初始化
+     ------------------------------------------------------------------
+     分成两段：
+       bindOnce()  只执行一次的事件绑定（重复绑定会导致一次点击触发多次）
+       renderAll() 纯渲染，可重复执行 —— CSV 内容变化后只跑这一段
   ------------------------------------------------------------------ */
-  function init() {
-    renderFilters();
-    renderKindOptions();
-    readUrlState();
-    applyUrlStateToControls();
-    renderStats();
-    syncFilterCounts();
-    renderCards();
-    renderTicker();
-    renderRanking();
+  function bindOnce() {
     bindFilters();
     bindAdvancedFilters();
     bindSearch();
     bindCounters();
     bindScrolled();
     bindRankingReveal();
-    applyFilters(); // 初始化结果摘要
     renderBackTop();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
+  function renderAll() {
+    renderFilters();          // 重建风味区按钮（数量会变）
+    renderKindOptions();      // 重建「种类」下拉选项
+    applyUrlStateToControls();// 把当前筛选状态回填到新控件上
+    renderStats();
+    syncFilterCounts();
+    renderCards();
+    renderTicker();
+    renderRanking();
+    applyFilters();           // 结果摘要 + 卡片显隐
+  }
+
+  function init() {
+    readUrlState();
+    bindOnce();
+    renderAll();
+  }
+
+  const start = () => {
     init();
+    /* 数据变了：只重渲染，不动事件绑定，筛选状态保持原样 */
+    window.addEventListener('data:changed', renderAll);
+  };
+
+  /* 等 CSV 就绪再渲染。数据没到之前 CITIES 是空数组，提前渲染会出现「0 座城市」 */
+  if (window.DATA_READY && typeof window.DATA_READY.then === 'function') {
+    window.DATA_READY.then(start, start);
+  } else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
   }
 })();

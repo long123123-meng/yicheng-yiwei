@@ -81,8 +81,13 @@
   const params = new URLSearchParams(location.search);
   const id = params.get('id');
   const targetDish = params.get('dish'); // 从热吃榜点进来时，要高亮的那道菜
-  const index = CITIES.findIndex(c => c.id === id);
-  const city = index > -1 ? CITIES[index] : null;
+  /* 城市对象由 CSV 提供：数据刷新后要重新查一次，所以用 let 而不是 const */
+  let index = -1;
+  let city = null;
+  function resolveCity() {
+    index = CITIES.findIndex(c => c.id === id);
+    city = index > -1 ? CITIES[index] : null;
+  }
 
   /* 图片位：有图用图，无图用渐变 + 大字水印兜底 */
   function media({ img, alt, char, c1, c2, className = '', eager = false }) {
@@ -706,7 +711,10 @@
     setTimeout(() => els.forEach(el => el.classList.add('in')), 2000);
   }
 
+  let chromeBound = false;
   function bindChrome() {
+    if (chromeBound) return;   // 数据刷新会重跑 init，全局监听只能绑一次
+    chromeBound = true;
     // 搜索按钮回到首页搜索区
     const searchBtn = $('#searchToggle');
     if (searchBtn) searchBtn.addEventListener('click', () => { location.href = withShare('index.html#destinations'); });
@@ -719,7 +727,8 @@
     onScroll();
   }
 
-  function init() {
+  function init(isRefresh) {
+    resolveCity();   // CSV 可能已经换了一份，重新取城市对象
     renderCrumb();
 
     if (!city) {
@@ -770,8 +779,8 @@
     initReviews();
     enhanceBaiduLinks();
 
-    // 从热吃榜跳来时，把用户点的那道菜滚到眼前并高亮
-    if (targetDish) {
+    // 从热吃榜跳来时，把用户点的那道菜滚到眼前并高亮（数据刷新时不做，别打断阅读）
+    if (targetDish && !isRefresh) {
       const el = $('.dish-card.is-target');
       if (el) {
         setTimeout(() => el.scrollIntoView({
@@ -782,9 +791,21 @@
 
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+  const start = () => {
+    init(false);
+    /* 数据变了：重渲染当前页，并保持用户原来的阅读位置 */
+    window.addEventListener('data:changed', () => {
+      const y = window.scrollY;
+      init(true);
+      window.scrollTo({ top: y, behavior: 'auto' });
+    });
+  };
+
+  if (window.DATA_READY && typeof window.DATA_READY.then === 'function') {
+    window.DATA_READY.then(start, start);
+  } else if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
   } else {
-    init();
+    start();
   }
 })();
